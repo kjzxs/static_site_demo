@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark light" />
+<meta name="description" content="单文件静态部署测试页：零依赖、零构建，上传到任意静态托管即可运行。" />
+<link rel="icon" href="data:," />
+<title>部署成功 · 静态部署测试页</title>
+<style>
+  :root{
+    --bg:#0a0e13;
+    --bg-raise:#10161e;
+    --panel:#121a23;
+    --panel-2:#16202b;
+    --line:#22303f;
+    --line-soft:#1a2632;
+    --text:#e9eff5;
+    --muted:#8fa1b3;
+    --faint:#5f7185;
+    --accent:#2fd08c;
+    --accent-deep:#17a76b;
+    --accent-ink:#06281a;
+    --warn:#f5b544;
+    --danger:#f26d6d;
+    --dot-grid:rgba(148,180,210,.13);
+    --shadow:0 18px 44px rgba(0,0,0,.42);
+    --radius:14px;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  }
+  html[data-theme="light"]{
+    --bg:#eef1f4;
+    --bg-raise:#ffffff;
+    --panel:#ffffff;
+    --panel-2:#f4f7f9;
+    --line:#d7dfe6;
+    --line-soft:#e3e9ee;
+    --text:#14202b;
+    --muted:#5a6d7f;
+    --faint:#8b9bab;
+    --accent:#0d9d68;
+    --accent-deep:#0b8a5b;
+    --accent-ink:#ffffff;
+    --warn:#b97a08;
+    --danger:#d23c3c;
+    --dot-grid:rgba(30,60,90,.12);
+    --shadow:0 16px 38px rgba(23,43,66,.12);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    transition:background-color .25s ease,color .25s ease;
+  }
+  /* 背景：细点阵 + 顶部一道墨绿微光，纯 CSS 绘制，无图片 */
+  .backdrop{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(720px 300px at 78% -60px, rgba(47,208,140,.13), rgba(47,208,140,0) 70%),
+      radial-gradient(560px 260px at 8% -40px, rgba(64,140,200,.10), rgba(64,140,200,0) 70%);
+  }
+  .backdrop::after{
+    content:"";position:absolute;inset:0;
+    background-image:radial-gradient(var(--dot-grid) 1px, transparent 1.4px);
+    background-size:22px 22px;
+    mask-image:linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,0) 420px);
+    -webkit-mask-image:linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,0) 420px);
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:28px 20px 56px}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--muted)}
+  .brand .mark{
+    width:26px;height:26px;border-radius:7px;flex:none;
+    background:var(--accent);color:var(--accent-ink);
+    display:grid;place-items:center;font-family:var(--sans);font-weight:800;font-size:14px;letter-spacing:0;
+  }
+  .btn{
+    appearance:none;border:1px solid var(--line);background:var(--panel);
+    color:var(--text);font-family:var(--sans);font-size:14px;font-weight:600;
+    padding:9px 16px;min-height:40px;border-radius:10px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;justify-content:center;
+    transition:border-color .15s ease, background-color .15s ease, transform .1s ease;
+  }
+  .btn:hover{border-color:var(--accent);background:var(--panel-2)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{background:var(--accent-deep);border-color:var(--accent-deep)}
+  .btn svg{width:16px;height:16px;flex:none}
+
+  /* ---------- 主标题区 ---------- */
+  .hero{padding:52px 0 8px}
+  .badge{
+    display:inline-flex;align-items:center;gap:9px;
+    border:1px solid rgba(47,208,140,.45);
+    background:rgba(47,208,140,.09);color:var(--accent);
+    font-size:13.5px;font-weight:700;letter-spacing:.06em;
+    padding:7px 14px 7px 11px;border-radius:999px;
+  }
+  html[data-theme="light"] .badge{background:rgba(13,157,104,.08);border-color:rgba(13,157,104,.4)}
+  .badge .pulse{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;animation:pulse 1.8s ease-out infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,208,140,.45)}70%{box-shadow:0 0 0 8px rgba(47,208,140,0)}100%{box-shadow:0 0 0 0 rgba(47,208,140,0)}}
+  h1{
+    margin:22px 0 0;font-size:clamp(52px,10vw,96px);line-height:1.04;
+    font-weight:800;letter-spacing:.01em;
+  }
+  h1 .ok{color:var(--accent)}
+  .hero p.lede{margin:20px 0 0;max-width:640px;font-size:17.5px;color:var(--muted)}
+  .hero p.lede strong{color:var(--text);font-weight:650}
+  .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+  .hero-actions .btn{padding:11px 20px;min-height:46px;font-size:15px}
+
+  /* ---------- 区块 ---------- */
+  section{margin-top:52px}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  h2{margin:0;font-size:21px;font-weight:750;letter-spacing:.01em}
+  .sec-note{font-size:13.5px;color:var(--faint)}
+
+  /* ---------- 环境信息卡片 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .card{
+    background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);
+    padding:16px 18px 14px;min-width:0;
+  }
+  .card .k{font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--faint);text-transform:uppercase;display:flex;align-items:center;gap:7px}
+  .card .k .dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+  .card .k .dot.on{background:var(--accent)}
+  .card .k .dot.off{background:var(--danger)}
+  .card .v{margin-top:7px;font-family:var(--mono);font-size:16.5px;font-weight:600;line-height:1.45;word-break:break-all}
+  .card .v.small{font-size:14.5px}
+  .card.wide{grid-column:span 2}
+
+  /* ---------- 自检清单 ---------- */
+  .checks{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);overflow:hidden}
+  .check{
+    display:flex;align-items:center;gap:14px;padding:15px 18px;
+    border-top:1px solid var(--line-soft);
+  }
+  .check:first-child{border-top:none}
+  .check .ic{
+    width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+    border:1.5px solid var(--line);color:var(--faint);font-size:14px;
+    transition:all .2s ease;
+  }
+  .check.run .ic{border-color:var(--warn);color:var(--warn)}
+  .check.run .ic::before{content:"";width:13px;height:13px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:spin .7s linear infinite}
+  .check.pass .ic{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+  .check.warn .ic{border-color:var(--warn);background:var(--warn);color:#2b1d02}
+  .check .t{font-weight:650;font-size:15.5px}
+  .check .d{margin-left:auto;text-align:right;font-family:var(--mono);font-size:13px;color:var(--muted);max-width:46%;word-break:break-all}
+  .check .st{font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--faint);flex:none;width:52px;text-align:right}
+  .check.pass .st{color:var(--accent)}
+  .check.warn .st{color:var(--warn)}
+  .check.run .st{color:var(--warn)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .checks-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:14px 18px;border-top:1px solid var(--line-soft);background:var(--panel-2);
+    font-size:14px;color:var(--muted);
+  }
+  .checks-foot b{color:var(--text)}
+
+  /* ---------- 互动区 ---------- */
+  .play{display:grid;grid-template-columns:1.15fr 1fr;gap:12px}
+  .counter-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+  .counter-num{font-family:var(--mono);font-size:64px;font-weight:700;line-height:1.05;color:var(--text)}
+  .counter-num.pop{animation:pop .18s ease}
+  @keyframes pop{40%{transform:scale(1.07)}}
+  .counter-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .url-box{
+    font-family:var(--mono);font-size:13.5px;color:var(--muted);
+    background:var(--bg-raise);border:1px dashed var(--line);border-radius:10px;
+    padding:11px 13px;word-break:break-all;width:100%;
+  }
+  html[data-theme="light"] .url-box{background:var(--panel-2)}
+  .mini-note{font-size:13px;color:var(--faint);margin-top:10px}
+
+  footer{
+    margin-top:56px;padding-top:22px;border-top:1px solid var(--line-soft);
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    font-size:13px;color:var(--faint);
+  }
+  footer .mono{font-family:var(--mono)}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);
+    background:var(--text);color:var(--bg);font-size:14.5px;font-weight:650;
+    padding:11px 20px;border-radius:10px;box-shadow:var(--shadow);
+    opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;z-index:50;
+    max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  .probe{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+
+  @media (max-width:820px){
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .card.wide{grid-column:span 2}
+    .play{grid-template-columns:1fr}
+  }
+  @media (max-width:520px){
+    .wrap{padding:20px 14px 44px}
+    .grid{grid-template-columns:1fr}
+    .card.wide{grid-column:span 1}
+    .hero{padding-top:38px}
+    .check .d{display:none}
+    .counter-num{font-size:52px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none !important;transition:none !important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand"><span class="mark">✓</span> STATIC&nbsp;DEPLOY&nbsp;CHECK</div>
+    <button class="btn" id="themeBtn" type="button" aria-label="切换浅色或深色模式">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <span id="themeLabel">浅色模式</span>
+    </button>
+  </div>
+
+  <header class="hero">
+    <span class="badge"><span class="pulse" aria-hidden="true"></span>部署成功 · 页面正在运行</span>
+    <h1>部署<span class="ok">成功</span></h1>
+    <p class="lede">你看到这个页面，说明静态托管已经跑通。这是一个<strong>单文件、零依赖、零构建</strong>的测试页：所有样式与脚本都写在这一个 HTML 里，不引用任何外部字体、图片或 CDN，换任何平台部署结果都一样。</p>
+    <div class="hero-actions">
+      <button class="btn primary" id="copyBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        复制本站地址
+      </button>
+      <button class="btn" id="downloadBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+        下载 index.html
+      </button>
+      <button class="btn" id="rerunBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+        重新自检
+      </button>
+    </div>
+  </header>
+
+  <section aria-labelledby="envTitle">
+    <div class="sec-head">
+      <h2 id="envTitle">环境信息</h2>
+      <span class="sec-note">由浏览器实时读取，换个平台部署即可对比差异</span>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="k">当前域名 Host</div>
+        <div class="v" id="envHost">—</div>
+      </div>
+      <div class="card">
+        <div class="k">协议 Protocol</div>
+        <div class="v" id="envProto">—</div>
+      </div>
+      <div class="card">
+        <div class="k">页面加载耗时 Load</div>
+        <div class="v" id="envLoad">—</div>
+      </div>
+      <div class="card">
+        <div class="k">浏览器 Browser</div>
+        <div class="v small" id="envBrowser">—</div>
+      </div>
+      <div class="card">
+        <div class="k">操作系统 OS</div>
+        <div class="v small" id="envOS">—</div>
+      </div>
+      <div class="card">
+        <div class="k">语言 Language</div>
+        <div class="v" id="envLang">—</div>
+      </div>
+      <div class="card">
+        <div class="k"><span class="dot" id="netDot"></span>联网状态 Online</div>
+        <div class="v" id="envNet">—</div>
+      </div>
+      <div class="card">
+        <div class="k">屏幕 / 窗口 Screen</div>
+        <div class="v" id="envScreen">—</div>
+      </div>
+      <div class="card">
+        <div class="k">当前时间 Local Time</div>
+        <div class="v" id="envClock">—</div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="checkTitle">
+    <div class="sec-head">
+      <h2 id="checkTitle">部署自检</h2>
+      <span class="sec-note">页面打开后自动逐项检测</span>
+    </div>
+    <div class="checks" id="checkList">
+      <div class="check" data-check="html">
+        <span class="ic" aria-hidden="true"></span>
+        <span class="t">HTML 文档加载</span>
+        <span class="d"></span>
+        <span class="st">待检测</span>
+      </div>
+      <div class="check" data-check="css">
+        <span class="ic" aria-hidden="true"></span>
+        <span class="t">CSS 样式生效</span>
+        <span class="d"></span>
+        <span class="st">待检测</span>
+      </div>
+      <div class="check" data-check="js">
+        <span class="ic" aria-hidden="true"></span>
+        <span class="t">JavaScript 运行</span>
+        <span class="d"></span>
+        <span class="st">待检测</span>
+      </div>
+      <div class="check" data-check="https">
+        <span class="ic" aria-hidden="true"></span>
+        <span class="t">HTTPS 安全连接</span>
+        <span class="d"></span>
+        <span class="st">待检测</span>
+      </div>
+      <div class="check" data-check="inline">
+        <span class="ic" aria-hidden="true"></span>
+        <span class="t">单文件零外部请求</span>
+        <span class="d"></span>
+        <span class="st">待检测</span>
+      </div>
+      <div class="check" data-check="clipboard">
+        <span class="ic" aria-hidden="true"></span>
+        <span class="t">剪贴板写入</span>
+        <span class="d"></span>
+        <span class="st">待检测</span>
+      </div>
+    </div>
+    <div class="checks-foot">
+      <span id="checkSummary">自检尚未运行</span>
+      <span>全部通过 = 这个平台的静态托管、HTTPS 与缓存都正常</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="playTitle">
+    <div class="sec-head">
+      <h2 id="playTitle">互动测试</h2>
+      <span class="sec-note">点一点，确认页面交互与脚本事件都正常</span>
+    </div>
+    <div class="play">
+      <div class="card counter-card">
+        <div class="k">点按计数器 Click Counter</div>
+        <div class="counter-num" id="counterNum">0</div>
+        <div class="counter-row">
+          <button class="btn primary" id="countBtn" type="button">点我 +1</button>
+          <button class="btn" id="resetBtn" type="button">归零</button>
+        </div>
+        <p class="mini-note">计数只存在本次打开的页面里，刷新即清零——静态页本来就不该有状态。</p>
+      </div>
+      <div class="card">
+        <div class="k">本站地址 Address</div>
+        <div class="url-box" id="urlBox" style="margin-top:10px">—</div>
+        <div class="counter-row">
+          <button class="btn" id="copyBtn2" type="button">复制地址</button>
+          <button class="btn" id="reloadBtn" type="button">刷新页面</button>
+        </div>
+        <p class="mini-note">复制优先用 Clipboard API，失败时自动退回兼容写法；刷新后看加载耗时是否变化，可粗测平台缓存。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>适用平台：<span class="mono">Appwrite Sites · Cloudflare Pages · Vercel · Netlify · GitHub Pages</span></span>
+    <span class="mono">single-file · no build · no dependencies</span>
+  </footer>
+</div>
+
+<div class="probe" id="cssProbe" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- 主题切换 ---------- */
+  var root = document.documentElement;
+  function syncThemeBtn(){
+    var dark = root.getAttribute("data-theme") !== "light";
+    $("themeLabel").textContent = dark ? "浅色模式" : "深色模式";
+    $("themeIcon").innerHTML = dark
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+      : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+  }
+  $("themeBtn").addEventListener("click", function(){
+    root.setAttribute("data-theme", root.getAttribute("data-theme") === "light" ? "dark" : "light");
+    syncThemeBtn();
+  });
+  syncThemeBtn();
+
+  /* ---------- Toast ---------- */
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+  }
+
+  /* ---------- 环境信息 ---------- */
+  function detectBrowser(ua){
+    var m;
+    if ((m = ua.match(/Edg\/([\d.]+)/))) return "Microsoft Edge " + m[1].split(".")[0];
+    if ((m = ua.match(/OPR\/([\d.]+)/))) return "Opera " + m[1].split(".")[0];
+    if ((m = ua.match(/Firefox\/([\d.]+)/))) return "Firefox " + m[1].split(".")[0];
+    if ((m = ua.match(/Chrome\/([\d.]+)/))) return "Chrome " + m[1].split(".")[0];
+    if ((m = ua.match(/Version\/([\d.]+).*Safari/))) return "Safari " + m[1].split(".")[0];
+    if (/Safari\//.test(ua)) return "Safari";
+    return "未知浏览器";
+  }
+  function detectOS(ua){
+    var m;
+    if ((m = ua.match(/Windows NT ([\d.]+)/))){
+      var map = {"10.0":"Windows 10 / 11","6.3":"Windows 8.1","6.1":"Windows 7"};
+      return map[m[1]] || ("Windows NT " + m[1]);
+    }
+    if ((m = ua.match(/Android ([\d.]+)/))) return "Android " + m[1];
+    if (/iPhone|iPad|iPod/.test(ua)){
+      var v = ua.match(/OS (\d+_\d+)/);
+      return "iOS " + (v ? v[1].replace("_",".") : "");
+    }
+    if ((m = ua.match(/Mac OS X ([\d_]+)/))) return "macOS " + m[1].replace(/_/g,".");
+    if (/Linux/.test(ua)) return "Linux";
+    return "未知系统";
+  }
+  function fillEnv(){
+    var ua = navigator.userAgent || "";
+    if (navigator.userAgentData && navigator.userAgentData.brands){
+      var brands = navigator.userAgentData.brands;
+      var names = [];
+      for (var i = 0; i < brands.length; i++){
+        if (!/Not.?A.?Brand/i.test(brands[i].brand)) names.push(brands[i].brand + " " + brands[i].version);
+      }
+      if (names.length) $("envBrowser").textContent = names.join(" · ");
+      else $("envBrowser").textContent = detectBrowser(ua);
+      if (navigator.userAgentData.platform) $("envOS").textContent = navigator.userAgentData.platform;
+      else $("envOS").textContent = detectOS(ua);
+    } else {
+      $("envBrowser").textContent = detectBrowser(ua);
+      $("envOS").textContent = detectOS(ua);
+    }
+    $("envHost").textContent = location.hostname || "(本地文件)";
+    $("envProto").textContent = location.protocol.replace(":","").toUpperCase() || "—";
+    $("envLang").textContent = navigator.language || "—";
+    $("urlBox").textContent = location.href;
+    updateNet();
+    updateScreen();
+    updateLoad();
+  }
+  function updateLoad(){
+    var ms = null;
+    try {
+      var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      if (nav && nav.duration > 0) ms = Math.round(nav.duration);
+      else if (performance.timing && performance.timing.loadEventEnd > 0)
+        ms = performance.timing.loadEventEnd - performance.timing.navigationStart;
+    } catch(e){}
+    $("envLoad").textContent = (ms === null || ms < 0) ? "—" : (ms + " ms");
+  }
+  function updateNet(){
+    var on = navigator.onLine;
+    $("envNet").textContent = on ? "已联网" : "离线";
+    var dot = $("netDot");
+    dot.className = "dot " + (on ? "on" : "off");
+  }
+  function updateScreen(){
+    $("envScreen").textContent =
+      "屏幕 " + screen.width + "×" + screen.height +
+      " · 窗口 " + window.innerWidth + "×" + window.innerHeight;
+  }
+  function pad(n){ return (n < 10 ? "0" : "") + n; }
+  function tickClock(){
+    var d = new Date();
+    $("envClock").textContent =
+      d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) +
+      " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+  var resizeTimer = null;
+  window.addEventListener("resize", function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(updateScreen, 120);
+  });
+  window.addEventListener("online", function(){ updateNet(); toast("网络已恢复"); });
+  window.addEventListener("offline", function(){ updateNet(); toast("网络已断开"); });
+  fillEnv();
+  tickClock();
+  setInterval(tickClock, 1000);
+  window.addEventListener("load", function(){ setTimeout(updateLoad, 60); });
+
+  /* ---------- 部署自检 ---------- */
+  var CHECKS = {
+    html: function(){
+      var ok = document.readyState !== "loading" && !!document.querySelector(".checks");
+      return { pass: ok, detail: "readyState = " + document.readyState };
+    },
+    css: function(){
+      var probe = $("cssProbe");
+      var cs = window.getComputedStyle(probe);
+      var ok = cs.position === "absolute" && cs.width === "1px";
+      return { pass: ok, detail: ok ? "探针样式与预期一致" : "探针样式异常" };
+    },
+    js: function(){
+      var t0 = performance.now();
+      var s = 0; for (var i = 0; i < 10000; i++) s += i;
+      var dt = (performance.now() - t0).toFixed(1);
+      return { pass: s === 49995000, detail: "脚本执行正常 · 基准 " + dt + " ms" };
+    },
+    https: function(){
+      var p = location.protocol;
+      if (p === "https:") return { pass: true, detail: "https://" + location.host };
+      if (p === "file:") return { pass: false, warn: true, detail: "本地文件打开，未经 HTTP 托管" };
+      return { pass: false, warn: true, detail: "当前为 " + p + " 非加密连接" };
+    },
+    inline: function(){
+      var ext = document.querySelectorAll('script[src], link[rel="stylesheet"], img[src], iframe[src]');
+      return { pass: ext.length === 0, detail: ext.length === 0 ? "外部资源引用 0 个" : "发现 " + ext.length + " 个外部引用" };
+    },
+    clipboard: function(){
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function")
+        return { pass: true, detail: "Clipboard API 可用" };
+      return { pass: false, warn: true, detail: "将使用 execCommand 兼容复制" };
+    }
+  };
+  var checkOrder = ["html","css","js","https","inline","clipboard"];
+  var running = false;
+  function setCheck(name, state, detail, label){
+    var row = document.querySelector('[data-check="' + name + '"]');
+    if (!row) return;
+    row.classList.remove("run","pass","warn");
+    if (state) row.classList.add(state);
+    row.querySelector(".ic").textContent = state === "pass" ? "✓" : (state === "warn" ? "!" : "");
+    row.querySelector(".d").textContent = detail || "";
+    row.querySelector(".st").textContent = label || "";
+  }
+  function runChecks(){
+    if (running) return;
+    running = true;
+    checkOrder.forEach(function(n){ setCheck(n, "", "", "待检测"); });
+    $("checkSummary").textContent = "自检运行中…";
+    var passed = 0, warned = 0;
+    checkOrder.forEach(function(name, idx){
+      setTimeout(function(){ setCheck(name, "run", "", "检测中"); }, idx * 260);
+      setTimeout(function(){
+        var r;
+        try { r = CHECKS[name](); } catch(e){ r = { pass:false, warn:true, detail:"检测出错" }; }
+        if (r.pass){ passed++; setCheck(name, "pass", r.detail, "通过"); }
+        else if (r.warn){ warned++; setCheck(name, "warn", r.detail, "注意"); }
+        else setCheck(name, "warn", r.detail, "未通过");
+        if (idx === checkOrder.length - 1){
+          running = false;
+          $("checkSummary").innerHTML = "自检完成：<b>" + passed + " 项通过</b>" +
+            (warned ? "，" + warned + " 项需要注意" : "，全部正常");
+        }
+      }, idx * 260 + 420);
+    });
+  }
+  $("rerunBtn").addEventListener("click", runChecks);
+  runChecks();
+
+  /* ---------- 复制地址（Clipboard API + execCommand 兜底） ---------- */
+  function copyText(text, done){
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly","");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch(e){ ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function"){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+    } else fallback();
+  }
+  function onCopy(){
+    copyText(location.href, function(ok){
+      toast(ok ? "本站地址已复制到剪贴板" : "复制失败，请长按地址手动复制");
+    });
+  }
+  $("copyBtn").addEventListener("click", onCopy);
+  $("copyBtn2").addEventListener("click", onCopy);
+
+  /* ---------- 点按计数器 ---------- */
+  var count = 0;
+  $("countBtn").addEventListener("click", function(){
+    count++;
+    var el = $("counterNum");
+    el.textContent = count;
+    el.classList.remove("pop");
+    void el.offsetWidth;
+    el.classList.add("pop");
+  });
+  $("resetBtn").addEventListener("click", function(){
+    count = 0;
+    $("counterNum").textContent = "0";
+    toast("计数器已归零");
+  });
+  $("reloadBtn").addEventListener("click", function(){ location.reload(); });
+
+  /* ---------- 下载本页（把当前这一个 HTML 文件存下来，上传到任何仓库即可） ---------- */
+  $("downloadBtn").addEventListener("click", function(){
+    var clone = document.documentElement.cloneNode(true);
+    clone.setAttribute("data-theme", "dark");
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "index.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1500);
+    toast("index.html 已开始下载，上传到仓库根目录即可");
+  });
+})();
+</script>
+</body>
+</html>
